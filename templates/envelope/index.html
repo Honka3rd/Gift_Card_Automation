@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>INS Minimal Love Letter Birthday Card</title>
+    <link rel="stylesheet" href="./styles.css?v=no-photo-firework-4" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="card-stage" aria-label="Animated birthday letter card">
+        <div class="night-layer" aria-hidden="true">
+          <div class="stars"></div>
+          <div class="gold-dust dust-a"></div>
+          <div class="gold-dust dust-b"></div>
+          <div class="petals"></div>
+        </div>
+
+        <div class="opening-scene" data-scene="opening">
+          <div class="envelope-wrap">
+            <div class="letter-paper">
+              <p class="letter-to" data-field="letterTo"></p>
+              <p class="letter-body" data-field="blessingText"></p>
+              <p class="letter-from" data-field="senderName"></p>
+            </div>
+
+            <div class="envelope">
+              <div class="envelope-back"></div>
+              <div class="envelope-flap"></div>
+              <div class="envelope-face"></div>
+              <button class="wax-seal" type="button" aria-label="Tap the seal to open the letter">
+                <span data-field="sealMonogram"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="opening-copy" aria-live="polite">
+            <p class="opening-primary" data-field="openingPrimary"></p>
+            <p class="tap-copy">Tap the seal</p>
+          </div>
+
+          <div class="memory-strip" data-field="letterPhotos" aria-hidden="true"></div>
+        </div>
+
+        <section class="final-scene" data-scene="final" aria-label="Final birthday card">
+          <div>
+            <p class="final-title" data-field="finalTitle"></p>
+            <div class="final-photos" data-field="finalPhotos"></div>
+            <p class="made-with" data-field="madeWith"></p>
+          </div>
+          <button class="replay-button" type="button">Replay</button>
+        </section>
+      </section>
+    </main>
+
+    <script src="./app.js?v=no-photo-firework-4"></script>
+  </body>
+</html>
