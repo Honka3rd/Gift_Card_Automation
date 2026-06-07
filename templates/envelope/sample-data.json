@@ -1,0 +1,21 @@
+{
+  "recipientName": "Emily",
+  "senderName": "Alex",
+  "blessingText": "Happy Birthday. Thank you for being in my life. Some memories are worth keeping forever.",
+  "photos": [
+    {
+      "alt": "Soft rose placeholder memory photo",
+      "colors": ["#e8b7b7", "#f8f5f0", "#d4b483"]
+    },
+    {
+      "alt": "Champagne gold placeholder memory photo",
+      "colors": ["#d4b483", "#f8f5f0", "#0f1222"]
+    },
+    {
+      "alt": "Quiet night placeholder memory photo",
+      "colors": ["#0f1222", "#e8b7b7", "#f8f5f0"]
+    }
+  ],
+  "templateType": "letter-envelope",
+  "style": "ins-minimal"
+}

@@ -1,45 +1,93 @@
-const FINAL_PHOTO_TEST_COUNT = 3; // Change to 0, 1, 2, or 3 to preview ending layouts.
+const SAMPLE_DATA_URL = "./sample-data.json";
 
-const mockPhotos = [
-  {
-    alt: "Soft rose placeholder memory photo",
-    colors: ["#e8b7b7", "#f8f5f0", "#d4b483"],
-  },
-  {
-    alt: "Champagne gold placeholder memory photo",
-    colors: ["#d4b483", "#f8f5f0", "#0f1222"],
-  },
-  {
-    alt: "Quiet night placeholder memory photo",
-    colors: ["#0f1222", "#e8b7b7", "#f8f5f0"],
-  },
-];
-
-function getFinalPhotoTestCount() {
-  const params = new URLSearchParams(window.location.search);
-
-  if (!params.has("photos")) {
-    return FINAL_PHOTO_TEST_COUNT;
-  }
-
-  const requestedCount = Number(params.get("photos"));
-
-  if (Number.isInteger(requestedCount) && requestedCount >= 0 && requestedCount <= 3) {
-    return requestedCount;
-  }
-
-  return FINAL_PHOTO_TEST_COUNT;
-}
-
-const mockCardData = {
-  recipientName: "Emily",
-  senderName: "Alex",
-  blessingText:
-    "Happy Birthday. Thank you for being in my life. Some memories are worth keeping forever.",
-  photos: mockPhotos.slice(0, getFinalPhotoTestCount()),
+const emptyCardData = {
+  recipientName: "Friend",
+  senderName: "Someone",
+  blessingText: "",
+  photos: [],
   templateType: "letter-envelope",
   style: "ins-minimal",
 };
+
+function readJsonDataScript() {
+  const dataScript = document.getElementById("gift-card-data");
+
+  if (!dataScript?.textContent.trim()) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(dataScript.textContent);
+  } catch (error) {
+    console.warn("Invalid #gift-card-data JSON. Falling back to demo data.", error);
+    return null;
+  }
+}
+
+function getInjectedCardData() {
+  return window.ENVELOPE_CARD_DATA || window.GIFT_CARD_DATA || readJsonDataScript();
+}
+
+async function loadSampleCardData() {
+  try {
+    const response = await fetch(SAMPLE_DATA_URL);
+
+    if (!response.ok) {
+      throw new Error(`Sample data request failed: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    console.warn("Unable to load sample-data.json. Rendering empty fallback data.", error);
+    return emptyCardData;
+  }
+}
+
+function normalizePhoto(photo) {
+  if (typeof photo === "string") {
+    return {
+      src: photo,
+      alt: "Memory photo",
+    };
+  }
+
+  if (!photo || typeof photo !== "object") {
+    return null;
+  }
+
+  return {
+    src: photo.src || photo.url || photo.imageUrl || "",
+    alt: photo.alt || photo.caption || "Memory photo",
+    colors: Array.isArray(photo.colors) ? photo.colors : undefined,
+  };
+}
+
+function normalizeCardData(cardData) {
+  const hasSourceData = Boolean(cardData && typeof cardData === "object");
+  const source = hasSourceData ? cardData : {};
+  const recipientName = String(source.recipientName || source.recipient || emptyCardData.recipientName);
+  const senderName = String(source.senderName || source.sender || emptyCardData.senderName);
+  const photos = Array.isArray(source.photos)
+    ? source.photos.map(normalizePhoto).filter(Boolean).slice(0, 3)
+    : hasSourceData
+      ? []
+      : emptyCardData.photos;
+
+  return {
+    recipientName,
+    senderName,
+    blessingText: String(source.blessingText || source.message || emptyCardData.blessingText),
+    photos,
+    openingPrimary: source.openingPrimary ? String(source.openingPrimary) : `For ${recipientName}`,
+    letterTo: source.letterTo ? String(source.letterTo) : `To ${recipientName}`,
+    letterFrom: source.letterFrom ? String(source.letterFrom) : `— ${senderName}`,
+    sealMonogram: source.sealMonogram ? String(source.sealMonogram) : `${senderName[0]} ♥ ${recipientName[0]}`,
+    finalTitle: source.finalTitle ? String(source.finalTitle) : `Happy Birthday ${recipientName}`,
+    madeWith: source.madeWith ? String(source.madeWith) : `Made with love by ${senderName}`,
+    templateType: source.templateType || emptyCardData.templateType,
+    style: source.style || emptyCardData.style,
+  };
+}
 
 const stage = document.querySelector(".card-stage");
 const sealButton = document.querySelector(".wax-seal");
@@ -48,6 +96,7 @@ const letterPhotos = document.querySelector('[data-field="letterPhotos"]');
 const finalPhotos = document.querySelector('[data-field="finalPhotos"]');
 
 let finalTimer;
+let currentCardData = normalizeCardData(emptyCardData);
 
 function createPhotoSvg(colors = ["#e8b7b7", "#f8f5f0", "#d4b483"], index) {
   const [first, second, third] = colors;
@@ -154,17 +203,22 @@ function renderLetterPhotos(photos) {
   letterPhotos.replaceChildren(...photos.slice(0, 3).map(createPolaroid));
 }
 
-function renderCard() {
-  document.querySelector('[data-field="letterTo"]').textContent = `To ${mockCardData.recipientName}`;
-  document.querySelector('[data-field="blessingText"]').textContent = mockCardData.blessingText;
-  document.querySelector('[data-field="senderName"]').textContent = `— ${mockCardData.senderName}`;
-  document.querySelector('[data-field="openingPrimary"]').textContent = `For ${mockCardData.recipientName}`;
-  document.querySelector('[data-field="sealMonogram"]').textContent = `${mockCardData.senderName[0]} ♥ ${mockCardData.recipientName[0]}`;
-  document.querySelector('[data-field="finalTitle"]').textContent = `Happy Birthday ${mockCardData.recipientName}`;
-  document.querySelector('[data-field="madeWith"]').textContent = `Made with love by ${mockCardData.senderName}`;
+function renderCard(cardData) {
+  const data = normalizeCardData(cardData);
+  currentCardData = data;
 
-  renderLetterPhotos(mockCardData.photos);
-  renderFinalPhotos(mockCardData.photos);
+  document.querySelector('[data-field="letterTo"]').textContent = data.letterTo;
+  document.querySelector('[data-field="blessingText"]').textContent = data.blessingText;
+  document.querySelector('[data-field="senderName"]').textContent = data.letterFrom;
+  document.querySelector('[data-field="openingPrimary"]').textContent = data.openingPrimary;
+  document.querySelector('[data-field="sealMonogram"]').textContent = data.sealMonogram;
+  document.querySelector('[data-field="finalTitle"]').textContent = data.finalTitle;
+  document.querySelector('[data-field="madeWith"]').textContent = data.madeWith;
+
+  renderLetterPhotos(data.photos);
+  renderFinalPhotos(data.photos);
+
+  return data;
 }
 
 function openLetter() {
@@ -196,6 +250,21 @@ function replay() {
   }
 }
 
-renderCard();
+const envelopeTemplateApi = {
+  render: renderCard,
+  getData: () => currentCardData,
+};
+
+window.EnvelopeTemplate = envelopeTemplateApi;
+globalThis.EnvelopeTemplate = envelopeTemplateApi;
+window.addEventListener("envelope-template:render", (event) => {
+  renderCard(event.detail);
+});
+
+async function initializeCard() {
+  renderCard(getInjectedCardData() || (await loadSampleCardData()));
+}
+
+initializeCard();
 sealButton.addEventListener("click", openLetter);
 replayButton.addEventListener("click", replay);
